@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use Illuminate\Support\Facades\DB;
 
 class EventController extends Controller
 {
     public function getWarmupEvents()
     {
-        return Event::all();
+        return Event::orderBy('id')->get();
     }
 
     /* TODO: complete getEventsWithWorkshops so that it returns all events including the workshops
@@ -98,7 +99,9 @@ class EventController extends Controller
 
     public function getEventsWithWorkshops()
     {
-        throw new \Exception('Implement task#1');
+        return Event::with('workshops')
+            ->orderBy('id')
+            ->get();
     }
 
     /* TODO: complete getFutureEventWithWorkshops so that it returns events with workshops, that have not yet started
@@ -174,8 +177,17 @@ class EventController extends Controller
     ```
      */
 
-    public function getFutureEventsWithWorkshops()
+    public function getFutureEventsWithWorkshops(): \Illuminate\Database\Eloquent\Collection
     {
-        throw new \Exception('Implement task#2');
+        $futureEventIds = DB::table('workshops')
+            ->select('event_id', DB::raw('MIN(start) as first_start'))
+            ->groupBy('event_id')
+            ->havingRaw('MIN(start) > NOW()')
+            ->pluck('event_id');
+
+        return Event::with('workshops')
+            ->whereIn('id', $futureEventIds)
+            ->orderBy('id')
+            ->get();
     }
 }
